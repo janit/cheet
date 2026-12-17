@@ -1,0 +1,22 @@
+[package]
+name = "cricket"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Signed, compressed messages over sound: every client sings in its own frequency band, full duplex, with a steady-tone mode and a bird-chirp mode."
+repository = "https://github.com/janit/cricket"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ed25519-dalek = { version = "2", default-features = false, features = ["std", "zeroize"] }
+sha2 = { version = "0.10", default-features = false }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+rand = "0.8"
+
+[profile.release]
+opt-level = "s"
+lto = true

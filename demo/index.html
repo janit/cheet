@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crickets: messages over sound</title>
+<meta name="description" content="crickets: encrypted or open messages over sound, no network needed. Built on the cricket library.">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<main>
+<header class="top">
+<div class="intro">
+<h1>crickets</h1>
+<p>Encrypted, signed, compressed messages over sound. Every device sings in its own frequency band, so everyone can talk at once. No network needed.</p>
+<p class="muted">Built on <a href="https://github.com/janit/cricket">cricket</a>, an open source library for messages over sound (MIT).</p>
+</div>
+<div class="share">
+  <div id="qr" class="qr" title="Scan to open this page with the same settings"></div>
+  <a id="share-link" href="#"></a>
+</div>
+</header>
+
+<div class="columns">
+<div class="left">
+<section class="card join-card">
+  <div class="join-row">
+    <button id="start" type="button" class="join">Join the crickets</button>
+    <p id="status" role="status">Open this page on two or more devices near each other and join on each. Your browser asks for the microphone: say yes.</p>
+  </div>
+  <fieldset id="settings" class="settings">
+    <legend>Settings <span class="muted">(the same on every device that joins; the defaults work)</span></legend>
+    <label>Voice
+      <select id="voice"><option value="wave" selected>Wave (modern, fastest)</option><option value="crickets">Crickets chirping outside (the message hides in each chirp)</option><option value="tones">Steady tones (old school)</option><option value="bird">Bird chirps (stealth)</option><option value="drums">Drums (one drummer)</option><option value="metal">Heavy metal guitar (one guitarist)</option><option value="didgeridoo">Didgeridoo</option><option value="bass">Bass (for subwoofers and PA systems)</option><option value="gfunk">G-funk synth whine</option><option value="vocalese">Vocalese: a cheerful lo-lo-lo singer</option><option value="ultrasonic">Ultrasonic: inaudible, above 17.5 kHz (not every device can)</option><option value="morse">Morse code</option></select>
+    </label>
+    <p id="voice-speed" class="speed"></p>
+    <label id="wpm-row" hidden>Morse speed <input id="wpm" type="number" min="5" max="100" step="1" value="20"> words per minute</label>
+    <label>Shared passphrase <input id="passphrase" type="text" value="cricket demo" autocomplete="off"> <span class="muted">(leave empty to only broadcast openly)</span></label>
+    <label id="band-row">Band from <input id="low" type="number" min="200" max="19000" step="100"> to <input id="high" type="number" min="300" max="20000" step="100"> Hz</label>
+    <label id="tones-row">Tones per slot <select id="tones"><option value="2">2 (more devices, slower)</option><option value="4" selected>4</option><option value="8">8 (fewer devices, faster)</option></select></label>
+    <label id="guard-row">Empty tones between slots <select id="guard"><option value="1">1 (more devices)</option><option value="2" selected>2</option><option value="3">3 (copes with a louder own speaker)</option></select></label>
+    <label>Volume <input id="volume" type="range" min="0.05" max="1" step="0.05" value="0.5"></label>
+  </fieldset>
+</section>
+<section id="slots-card" class="card fade waiting">
+  <p id="me" class="muted">Join to get your own frequency slot.</p>
+  <ol id="slots" class="slots"></ol>
+</section>
+</div>
+
+<div id="joined" class="joined waiting">
+<section class="card send-card">
+  <form id="send-form">
+    <label for="text">Message</label>
+    <textarea id="text" rows="2" maxlength="400" disabled>moro!</textarea>
+    <label><input id="open" type="checkbox" disabled> Send openly: anyone listening can read it <span class="muted">(with morse: as plain morse with a short hash, readable even by ear)</span></label>
+    <button id="send" type="submit" disabled>Send</button>
+    <p id="estimate" class="muted"></p>
+  </form>
+  <div id="meter" class="meter" role="progressbar" aria-label="Sending" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div id="meter-fill" class="meter-fill"></div>
+    <div id="meter-text" class="meter-text">idle</div>
+  </div>
+</section>
+<section class="card">
+  <h2>Heard</h2>
+  <ul id="heard"><li class="muted">Nothing yet. Messages from others appear here.</li></ul>
+</section>
+</div>
+</div>
+</main>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="demo.js"></script>
+</body>
+</html>
