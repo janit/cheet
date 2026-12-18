@@ -37,6 +37,8 @@ A public copy runs at https://crickets.256.fi/. To publish your own behind Caddy
 
 Open `http://localhost:8000/demo/` on two or more devices (the microphone needs `localhost` or HTTPS), pick the same voice, band and passphrase on each, and press Start.
 
+On an iPhone, open the page in Safari over HTTPS and allow the microphone. Call `createCricket` directly from a tap, before awaiting anything: iOS only starts sound from the tap itself. The page has to stay open on the screen; sound stopped by a call or the lock screen starts again when the page is back. This follows how iOS handles web audio and has not been tested on a real iPhone yet.
+
 ## Make your own voice
 
 There are two ways to plug in a voice:

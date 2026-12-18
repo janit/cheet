@@ -3,6 +3,7 @@ const DEFAULT_BANDS = { tones: [2000, 3000], bird: [3000, 7000], wave: [1000, 60
 const DEFAULT_TONES = { tones: 4, bird: 16, wave: 16, bass: 4, drums: 8, didgeridoo: 8, metal: 4, morse: 2, gfunk: 8, vocalese: 8, ultrasonic: 4, crickets: 8 };
 const LISTEN_BEFORE_CHOOSING_MS = 2000;
 const KEY_EVERY_MESSAGES = 5;
+const RESUME_WAIT_MS = 1000;
 
 export async function createCricket(options = {}) {
   const voiceName = options.voice || "tones";
@@ -19,6 +20,26 @@ export async function createCricket(options = {}) {
     volume: options.volume ?? 0.5,
     wpm: options.wpm ?? 20,
   };
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error("this browser gives pages no microphone: open the page over HTTPS, in Safari or Chrome rather than inside another app");
+  }
+  // iPhones only start sound from the tap itself, so the context comes before anything is awaited.
+  setAudioSession("play-and-record");
+  const context = new AudioContext({ latencyHint: "interactive" });
+  context.resume().catch(() => {});
+  const opened = { context, stream: null };
+  try {
+    return await join(options, settings, opened);
+  } catch (error) {
+    opened.stream?.getTracks().forEach((track) => track.stop());
+    await context.close().catch(() => {});
+    setAudioSession("auto");
+    throw error;
+  }
+}
+
+async function join(options, settings, opened) {
+  const { context } = opened;
   const wasmUrl = options.wasmUrl || new URL("./cricket.wasm", import.meta.url);
   const workletUrl = options.workletUrl || new URL("./cricket-worklet.js", import.meta.url);
   const storage = options.storage || globalThis.localStorage;
@@ -39,11 +60,11 @@ export async function createCricket(options = {}) {
     core.learnKey(inbox, key);
   }
 
-  const context = new AudioContext({ latencyHint: "interactive" });
   await context.audioWorklet.addModule(workletUrl);
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
   });
+  opened.stream = stream;
   const microphone = context.createMediaStreamSource(stream);
   const keepFree = (options.keepFree || []).reduce((mask, slot) => mask | (1 << slot), 0);
   const preferred = core.freeSlot(settings, identity.idBytes, keepFree);
@@ -55,12 +76,19 @@ export async function createCricket(options = {}) {
   });
   microphone.connect(node);
   node.connect(context.destination);
-  await context.resume();
+  await Promise.race([context.resume(), new Promise((resolve) => setTimeout(resolve, RESUME_WAIT_MS))]);
 
   const cricket = new Cricket({ core, identity, inbox, sharedKey, dictionary, settings, plan, node, context, stream, storage, prefix, options, keepFree });
   node.port.onmessage = (event) => cricket.onWorklet(event.data);
+  cricket.keepAwake();
   await cricket.chooseSlot();
   return cricket;
+}
+
+function setAudioSession(type) {
+  if (navigator.audioSession) {
+    navigator.audioSession.type = type;
+  }
 }
 
 class Cricket {
@@ -158,10 +186,24 @@ class Cricket {
     this.node.port.postMessage({ type: "volume", volume });
   }
 
+  // A call, the lock screen or another app can stop the sound; start it again when the page is back.
+  keepAwake() {
+    this.wake = () => {
+      if (document.visibilityState === "visible" && this.context.state !== "running" && this.context.state !== "closed") {
+        this.context.resume().catch(() => {});
+      }
+    };
+    document.addEventListener("visibilitychange", this.wake);
+    document.addEventListener("click", this.wake);
+  }
+
   async stop() {
+    document.removeEventListener("visibilitychange", this.wake);
+    document.removeEventListener("click", this.wake);
     this.stream.getTracks().forEach((track) => track.stop());
     this.node.disconnect();
     await this.context.close();
+    setAudioSession("auto");
   }
 
   onWorklet(message) {
